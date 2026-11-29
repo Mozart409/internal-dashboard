@@ -2,6 +2,20 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## v0.4.0 - 2026-11-29
+#### Features
+- (**dashboard**) add chain-link logo, favicon.ico and apple-touch-icon - (227b189) - Amadeus Mader
+- (**deps**) upgrade flake - (787d396) - Amadeus Mader
+- (**deps**) upgrade flake - (cf3788c) - Amadeus Mader
+- (**deps**) upgrade flake - (61173c3) - Amadeus Mader
+- (**deps**) upgrade flake - (fd5daa6) - Amadeus Mader
+- (**nix**) run the pre-push rust gate through nix-fast-build and give hofvarpnir crane checks - (23be0cc) - Amadeus Mader
+- (**nix**) pin the rust toolchain via rust-toolchain.toml and fenix fromToolchainName - (52143d4) - Amadeus Mader
+- (**deps**) upgrade flake - (fbacce8) - Amadeus Mader
+#### Bug Fixes
+- (**deps**) bump url to 2.5.9 for RUSTSEC-2026-0592 - (bc766ca) - Amadeus Mader
+
+- - -
 ## v0.3.0 - 2026-11-19
 #### Features
 - (**dashboard**) smoke test the release image against postgres before publishing - (cfecdb8) - Amadeus Mader
