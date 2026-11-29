@@ -97,7 +97,16 @@ Details that matter when you change CI:
 - **Releases in the monorepo:** `just release-bump internal-dashboard <version>`
   bumps Cargo.toml, Cargo.lock, CHANGELOG and Chart.yaml and commits on main.
   Then `just release-github internal-dashboard <version>` exports to GitHub and
-  pushes the signed `vX.Y.Z` tag that starts `release.yml`.
+  pushes the signed `vX.Y.Z` tag that starts `release.yml`. Each step leaves
+  local state to push to Forgejo: the bump commit (release-github requires
+  main == origin/main) and the tag copy the script keeps as
+  `refs/tags/internal-dashboard/v<version>`:
+  ```sh
+  just release-bump internal-dashboard <version> \
+    && git push origin main \
+    && just release-github internal-dashboard <version> \
+    && git push origin refs/tags/internal-dashboard/v<version>
+  ```
 - **Releases in the standalone GitHub clone:** `./release.sh` runs
   `cog bump --auto`. The `pre_bump_hooks` in `cog.toml` sync Cargo.toml,
   Cargo.lock and Chart.yaml, then it pushes the bump commit and the tag.
