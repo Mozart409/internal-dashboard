@@ -802,3 +802,82 @@ async fn click_route_404s_for_an_unknown_link(pool: PgPool) {
 
     assert_eq!(res.status(), reqwest::StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test]
+async fn favicon_ico_is_served_as_svg(pool: PgPool) {
+    let app = common::spawn(pool).await;
+
+    let res = app
+        .client
+        .get(app.url("/favicon.ico"))
+        .send()
+        .await
+        .expect("GET /favicon.ico");
+
+    assert_eq!(
+        res.status(),
+        reqwest::StatusCode::OK,
+        "/favicon.ico should be served"
+    );
+    let content_type = res
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .expect("content-type header")
+        .to_string();
+    assert!(
+        content_type.starts_with("image/svg+xml"),
+        "the favicon should be served as SVG, got {content_type}"
+    );
+
+    let body = res.text().await.expect("read body");
+    assert!(body.contains("<svg"), "the body should be the SVG favicon");
+}
+
+#[sqlx::test]
+async fn static_apple_touch_icon_is_served_as_png(pool: PgPool) {
+    let app = common::spawn(pool).await;
+
+    let res = app
+        .client
+        .get(app.url("/static/apple-touch-icon.png"))
+        .send()
+        .await
+        .expect("GET /static/apple-touch-icon.png");
+
+    assert_eq!(
+        res.status(),
+        reqwest::StatusCode::OK,
+        "the apple-touch-icon should be served"
+    );
+    let content_type = res
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .expect("content-type header")
+        .to_string();
+    assert_eq!(content_type, "image/png");
+
+    let body = res.bytes().await.expect("read body");
+    assert!(
+        body.starts_with(b"\x89PNG"),
+        "the served bytes should be a PNG"
+    );
+}
+
+#[sqlx::test]
+async fn index_renders_brand_and_icon_metadata(pool: PgPool) {
+    let app = common::spawn(pool).await;
+
+    let (status, body) = app.get("/").await;
+
+    assert!(status.is_success(), "GET / returned {status}");
+    for needle in [
+        "class=\"brand\"",
+        "Links Dashboard",
+        "rel=\"apple-touch-icon\"",
+        "name=\"theme-color\"",
+    ] {
+        assert!(body.contains(needle), "index should contain {needle}");
+    }
+}

@@ -22,6 +22,7 @@ const HTMX_JS: &str = include_str!("../static/htmx.min.js");
 const HTMX_SSE_JS: &str = include_str!("../static/sse.js");
 const TAILWIND_CSS: &str = include_str!("../static/tailwind.css");
 const FAVICON_SVG: &str = include_str!("../static/favicon.svg");
+const APPLE_TOUCH_ICON: &[u8] = include_bytes!("../static/apple-touch-icon.png");
 
 /// Serve an embedded script. Immutable caching is safe because the contents
 /// only change when the binary is rebuilt.
@@ -57,15 +58,51 @@ async fn tailwind_css() -> impl IntoResponse {
     )
 }
 
-#[allow(clippy::unused_async)]
-async fn favicon() -> impl IntoResponse {
+/// Serve the embedded favicon with the given `Cache-Control` value.
+fn favicon_response(cache_control: &'static str) -> impl IntoResponse {
     (
         [
             (header::CONTENT_TYPE, "image/svg+xml"),
-            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            (header::CACHE_CONTROL, cache_control),
         ],
         FAVICON_SVG,
     )
+}
+
+#[allow(clippy::unused_async)]
+async fn favicon() -> impl IntoResponse {
+    favicon_response("public, max-age=31536000, immutable")
+}
+
+// Browsers probe `/favicon.ico` at a fixed URL that cannot carry a version
+// query, so it gets a short cache instead of an immutable one.
+#[allow(clippy::unused_async)]
+async fn favicon_ico() -> impl IntoResponse {
+    favicon_response("public, max-age=86400")
+}
+
+#[allow(clippy::unused_async)]
+async fn apple_touch_icon() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "image/png"),
+            (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+        ],
+        APPLE_TOUCH_ICON,
+    )
+}
+
+/// Inline logo: the favicon's geometry, themed through CSS variables.
+const LOGO_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><mask id="brand-link-over" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M26 20A12 12 0 0 1 36.39 26" fill="none" stroke="#000" stroke-width="13"/></mask></defs><rect width="64" height="64" rx="14" style="fill: var(--accent)"/><g transform="translate(32 32) scale(.78) rotate(-45) translate(-32 -32)"><rect x="6" y="20" width="32" height="24" rx="12" fill="none" style="stroke: var(--paper)" stroke-width="7"/><rect x="26" y="20" width="32" height="24" rx="12" fill="none" style="stroke: var(--paper)" stroke-width="7" mask="url(#brand-link-over)"/></g></svg>"##;
+
+/// Logo and product name shown above the page heading.
+fn brand() -> Markup {
+    html! {
+        div class="brand" {
+            (maud::PreEscaped(LOGO_SVG))
+            span { "Links Dashboard" }
+        }
+    }
 }
 
 /// Cookie remembering the sort the UI toggle last picked. The list fragments
@@ -98,7 +135,11 @@ pub fn layout(title: &str, body: Markup) -> Markup {
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (title) }
-                link rel="icon" href="/static/favicon.svg" type="image/svg+xml";
+                // Bump `v` on both icon URLs when the icon changes: they are served immutable.
+                link rel="icon" href="/static/favicon.svg?v=2" type="image/svg+xml";
+                link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=2";
+                meta name="theme-color" content="#f2eee5" media="(prefers-color-scheme: light)";
+                meta name="theme-color" content="#1f211e" media="(prefers-color-scheme: dark)";
                 script src="/static/htmx.min.js" {}
                 script src="/static/sse.js" {}
                 link rel="stylesheet" href="/static/tailwind.css";
@@ -281,6 +322,7 @@ pub async fn index(
             main class="main" {
                 div class="masthead" {
                     div {
+                        (brand())
                         h1 { "Keep the good " em { "stuff." } }
                         p class="masthead-copy" { "Save the references, tools, and ideas that deserve a second visit." }
                     }
@@ -347,6 +389,7 @@ pub async fn edit_page(
 
     let body = html! {
         div class="main edit-shell" {
+            (brand())
             p class="eyebrow" { "Personal index / revise entry" }
             h1 { "Edit this " em { "reference." } }
             form class="form-card" hx-put={"/links/" (link.id)} hx-target="#link-list" hx-swap="outerHTML" {
@@ -470,6 +513,11 @@ pub fn router() -> Router<AppState> {
         .route("/static/sse.js", axum::routing::get(htmx_sse_js))
         .route("/static/tailwind.css", axum::routing::get(tailwind_css))
         .route("/static/favicon.svg", axum::routing::get(favicon))
+        .route("/favicon.ico", axum::routing::get(favicon_ico))
+        .route(
+            "/static/apple-touch-icon.png",
+            axum::routing::get(apple_touch_icon),
+        )
         .route("/", axum::routing::get(index))
         .route("/links/{id}/edit", axum::routing::get(edit_page))
         .route("/links", axum::routing::post(create_link))

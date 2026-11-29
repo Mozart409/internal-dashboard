@@ -183,6 +183,8 @@ a { color: inherit; }
 .masthead h1 em { color: var(--accent); font-style: normal; }
 .masthead-controls { display: flex; align-items: center; gap: 16px; }
 .masthead-copy { color: var(--ink-soft); font-size: 12px; margin-top: 4px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--ink-soft); font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.brand svg { width: 28px; height: 28px; flex: none; }
 .top-bar { display: flex; align-items: center; gap: 16px; padding-bottom: 12px; }
 .theme-picker { display: flex; align-items: center; gap: 8px; }
 .theme-picker select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper-raised); color: var(--ink); font-size: 12px; }
